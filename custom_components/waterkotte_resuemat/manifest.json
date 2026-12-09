@@ -6,5 +6,6 @@
   "documentation": "https://github.com/hotkeeper/homeassistant-waterkotte",
   "integration_type": "device",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/hotkeeper/homeassistant-waterkotte/issues",
   "version": "0.1.0"
 }

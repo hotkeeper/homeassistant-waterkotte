@@ -4,10 +4,21 @@ Home Assistant custom integration for WATERKOTTE heat pumps with a RESÜMAT cont
 
 ## Installation
 
+### HACS
+
+1. In Home Assistant, open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/hotkeeper/homeassistant-waterkotte` as an **Integration**.
+3. In HACS, open **WATERKOTTE RESÜMAT**, select **Download**, and restart Home Assistant.
+
+### Manual
+
 1. Copy `custom_components/waterkotte_resuemat` into the `custom_components` directory in your Home Assistant configuration folder.
 2. Restart Home Assistant.
-3. Open **Settings → Devices & services → Add integration** and search for **WATERKOTTE RESÜMAT**.
-4. Enter the IP address and TCP port of the heat pump or its serial-to-TCP gateway. Use the values from `ip.address` and `ip.port` in the Java application's configuration.
+
+### Configure the connection
+
+1. Open **Settings → Devices & services → Add integration** and search for **WATERKOTTE RESÜMAT**.
+2. Enter the IP address and TCP port of the heat pump or its serial-to-TCP gateway. If you are migrating from the Java application, use the values from `ip.address` and `ip.port`.
 
 Home Assistant reads the controller during setup to check the connection and firmware. To change the IP address or port later, choose **Reconfigure** on the integration entry.
 
