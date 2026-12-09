@@ -5,7 +5,6 @@ from ipaddress import ip_address
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PORT
 
@@ -60,20 +59,28 @@ class ResuematConfigFlow(ConfigFlow, domain=DOMAIN):
                     await ResuematClient(str(host), port).read_snapshot()
                 except UnsupportedFirmware:
                     errors["base"] = "unsupported_firmware"
-                except (OSError, asyncio.IncompleteReadError, ProtocolError):
+                except OSError, asyncio.IncompleteReadError, ProtocolError:
                     errors["base"] = "cannot_connect"
                 else:
                     address = f"[{host}]" if host.version == 6 else str(host)
                     title = f"{address}:{port}"
                     if entry is not None:
-                        return self.async_update_reload_and_abort(entry, title=title, data=data)
+                        return self.async_update_reload_and_abort(
+                            entry, title=title, data=data
+                        )
                     return self.async_create_entry(title=title, data=data)
 
         suggestions = user_input
         if suggestions is None and entry is not None:
-            suggestions = entry.data
+            suggestions = dict(entry.data)
+        # Home Assistant still accepts Voluptuous schemas at runtime, including
+        # releases whose config-flow helpers are now annotated with Probatio.
+        schema = self.add_suggested_values_to_schema(
+            SCHEMA,  # type: ignore[arg-type]
+            suggestions or {},
+        )
         return self.async_show_form(
             step_id=step_id,
-            data_schema=self.add_suggested_values_to_schema(SCHEMA, suggestions or {}),
+            data_schema=schema,
             errors=errors,
         )

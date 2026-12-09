@@ -17,7 +17,9 @@ SWITCHES = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ResuematConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: ResuematConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the operating switches."""
     async_add_entities(ResuematSwitch(entry, *setting) for setting in SWITCHES)
@@ -29,7 +31,12 @@ class ResuematSwitch(ResuematEntity, SwitchEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(
-        self, entry: ResuematConfigEntry, key: str, name: str, address: int, on_value: int
+        self,
+        entry: ResuematConfigEntry,
+        key: str,
+        name: str,
+        address: int,
+        on_value: int,
     ) -> None:
         super().__init__(entry, key, name, address)
         self._on_value = on_value
@@ -40,10 +47,14 @@ class ResuematSwitch(ResuematEntity, SwitchEntity):
         value = self.coordinator.data[self.address]
         return value == self._on_value if value in (0, 1) else None
 
-    async def async_turn_on(self, **kwargs) -> None:
+    async def async_turn_on(self, **kwargs: object) -> None:
         """Turn the switch on."""
-        await self.coordinator.async_write_setting(self.address, bytes([self._on_value]))
+        await self.coordinator.async_write_setting(
+            self.address, bytes([self._on_value])
+        )
 
-    async def async_turn_off(self, **kwargs) -> None:
+    async def async_turn_off(self, **kwargs: object) -> None:
         """Turn the switch off."""
-        await self.coordinator.async_write_setting(self.address, bytes([1 - self._on_value]))
+        await self.coordinator.async_write_setting(
+            self.address, bytes([1 - self._on_value])
+        )

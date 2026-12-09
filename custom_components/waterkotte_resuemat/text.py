@@ -23,7 +23,9 @@ TIME_PATTERN = r"(?:[01][0-9]|2[0-3]):[0-5][0-9]"
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ResuematConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: ResuematConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the writable schedule settings."""
     async_add_entities(ResuematSchedule(entry, *setting) for setting in SCHEDULES)
@@ -35,9 +37,15 @@ class ResuematSchedule(ResuematEntity, TextEntity):
     _attr_entity_category = EntityCategory.CONFIG
     _attr_native_min = 5
     _attr_native_max = 5
+    _attr_pattern: str
 
     def __init__(
-        self, entry: ResuematConfigEntry, key: str, name: str, address: int, allow_midnight_end: bool
+        self,
+        entry: ResuematConfigEntry,
+        key: str,
+        name: str,
+        address: int,
+        allow_midnight_end: bool,
     ) -> None:
         super().__init__(entry, key, name, address)
         pattern = f"(?:{TIME_PATTERN}|24:00)" if allow_midnight_end else TIME_PATTERN
@@ -50,11 +58,13 @@ class ResuematSchedule(ResuematEntity, TextEntity):
         value = f"{hour:02d}:{minute:02d}"
         if second >= 60 or (hour == 24 and second != 0):
             return None
-        return value if re.fullmatch(self.pattern, value) else None
+        return value if re.fullmatch(self._attr_pattern, value) else None
 
     async def async_set_value(self, value: str) -> None:
         """Write a minute-precision schedule time."""
-        if not re.fullmatch(self.pattern, value):
+        if not re.fullmatch(self._attr_pattern, value):
             raise ServiceValidationError("Enter a valid schedule time in HH:MM format")
         hour, minute = map(int, value.split(":"))
-        await self.coordinator.async_write_setting(self.address, bytes([0, minute, hour]))
+        await self.coordinator.async_write_setting(
+            self.address, bytes([0, minute, hour])
+        )

@@ -1,6 +1,10 @@
 """Temperature, pressure, and runtime measurements from the 8126 map."""
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.const import UnitOfPressure, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -43,15 +47,32 @@ RUNTIMES = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ResuematConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: ResuematConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the mapped measurements."""
     entities = [
         ResuematSensor(entry, *sensor, device_class, unit, state_class)
         for sensors, device_class, unit, state_class in (
-            (TEMPERATURES, SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS, SensorStateClass.MEASUREMENT),
-            (PRESSURES, SensorDeviceClass.PRESSURE, UnitOfPressure.BAR, SensorStateClass.MEASUREMENT),
-            (RUNTIMES, SensorDeviceClass.DURATION, UnitOfTime.HOURS, SensorStateClass.TOTAL_INCREASING),
+            (
+                TEMPERATURES,
+                SensorDeviceClass.TEMPERATURE,
+                UnitOfTemperature.CELSIUS,
+                SensorStateClass.MEASUREMENT,
+            ),
+            (
+                PRESSURES,
+                SensorDeviceClass.PRESSURE,
+                UnitOfPressure.BAR,
+                SensorStateClass.MEASUREMENT,
+            ),
+            (
+                RUNTIMES,
+                SensorDeviceClass.DURATION,
+                UnitOfTime.HOURS,
+                SensorStateClass.TOTAL_INCREASING,
+            ),
         )
         for sensor in sensors
     ]
@@ -64,8 +85,14 @@ class ResuematSensor(ResuematEntity, SensorEntity):
     _attr_suggested_display_precision = 1
 
     def __init__(
-        self, entry: ResuematConfigEntry, key: str, name: str, address: int,
-        device_class: SensorDeviceClass, unit: str, state_class: SensorStateClass,
+        self,
+        entry: ResuematConfigEntry,
+        key: str,
+        name: str,
+        address: int,
+        device_class: SensorDeviceClass,
+        unit: str,
+        state_class: SensorStateClass,
     ) -> None:
         super().__init__(entry, key, name, address)
         self._attr_device_class = device_class

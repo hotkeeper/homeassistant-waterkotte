@@ -1,6 +1,9 @@
 """Operating status and fault indicators."""
 
-from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -27,7 +30,9 @@ STATUS = (
 
 
 async def async_setup_entry(
-    hass: HomeAssistant, entry: ResuematConfigEntry, async_add_entities: AddEntitiesCallback
+    hass: HomeAssistant,
+    entry: ResuematConfigEntry,
+    async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the mapped operating and fault indicators."""
     async_add_entities(ResuematStatus(entry, *status) for status in STATUS)
@@ -37,8 +42,13 @@ class ResuematStatus(ResuematEntity, BinarySensorEntity):
     """One or more bits in a status register."""
 
     def __init__(
-        self, entry: ResuematConfigEntry, key: str, name: str, address: int,
-        mask: int, device_class: BinarySensorDeviceClass,
+        self,
+        entry: ResuematConfigEntry,
+        key: str,
+        name: str,
+        address: int,
+        mask: int,
+        device_class: BinarySensorDeviceClass,
     ) -> None:
         super().__init__(entry, key, name, address)
         self._mask = mask

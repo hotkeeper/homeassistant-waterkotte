@@ -32,3 +32,17 @@ Home Assistant reads the controller during setup to check the connection and fir
 The integration polls every 30 seconds and reads back each setting after writing it. Controls cover everyday operation.
 
 The hot-water target accepts 30–60 °C. The minimum comes from channel 4.04 in the manual, and the maximum comes from the Java application's register map. [WATERKOTTE RESÜMAT 8126 manual](https://danielschmitz.info/wp-content/uploads/2015/03/Ai1geteilt-Bedienungsanleitung-12-09-05-mit-CI-mit-8126.pdf)
+
+## Development checks
+
+Use Linux or WSL with Python 3.14 and pip 25.1 or newer, preferably in a virtual environment. Tests use a simulated controller and run without a heat pump.
+
+```sh
+python -m pip install --group dev
+python -m ruff check .
+python -m ruff format --check .
+python -m mypy custom_components tests
+python -m pytest
+```
+
+GitHub Actions runs these checks alongside repository metadata validation, Hassfest, and HACS validation. Release tags must match the version in the integration manifest, for example `0.2.0`.

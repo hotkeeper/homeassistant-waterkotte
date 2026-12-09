@@ -1,8 +1,8 @@
 """Refresh a shared controller snapshot and apply confirmed changes."""
 
 import asyncio
-from datetime import timedelta
 import logging
+from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -43,5 +43,7 @@ class ResuematCoordinator(DataUpdateCoordinator[bytes]):
             snapshot = await self.client.write_setting(address, value)
         except (OSError, asyncio.IncompleteReadError, ProtocolError) as err:
             await self.async_request_refresh()
-            raise HomeAssistantError(f"Unable to confirm the RESÜMAT setting: {err}") from err
+            raise HomeAssistantError(
+                f"Unable to confirm the RESÜMAT setting: {err}"
+            ) from err
         self.async_set_updated_data(snapshot)

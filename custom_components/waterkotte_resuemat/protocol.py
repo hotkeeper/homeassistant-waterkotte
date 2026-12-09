@@ -97,7 +97,7 @@ async def _read_response(
         raise ProtocolError("Invalid response checksum or trailer")
     if len(payload) != expected_length or not payload.startswith(command):
         raise ProtocolError("Unexpected response command or length")
-    return bytes(payload[len(command):])
+    return bytes(payload[len(command) :])
 
 
 class ResuematClient:
@@ -122,7 +122,7 @@ class ResuematClient:
                 try:
                     async with asyncio.timeout(1):
                         await writer.wait_closed()
-                except (OSError, TimeoutError):
+                except OSError, TimeoutError:
                     pass
 
     async def _exchange(
@@ -158,12 +158,14 @@ class ResuematClient:
     def _check_firmware(version: bytes) -> None:
         firmware = int.from_bytes(version, "big")
         if firmware != FIRMWARE:
-            raise UnsupportedFirmware(f"Unsupported firmware {firmware}; expected {FIRMWARE}")
+            raise UnsupportedFirmware(
+                f"Unsupported firmware {firmware}; expected {FIRMWARE}"
+            )
 
     async def read_snapshot(self) -> bytes:
         """Return a validated snapshot of the mapped register range."""
         async with self._connection() as (reader, writer):
-            # Probe with the short read used by the Java application when selecting a map.
+            # The Java application uses this short read when selecting a map.
             await self._validate_firmware(reader, writer)
             return await self._snapshot(reader, writer)
 

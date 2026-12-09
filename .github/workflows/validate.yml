@@ -1,0 +1,55 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate repository and release metadata
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          with Path("pyproject.toml").open("rb") as config:
+              tomllib.load(config)
+
+          component = Path("custom_components/waterkotte_resuemat")
+          manifest = json.loads((component / "manifest.json").read_text(encoding="utf-8"))
+          hacs = json.loads(Path("hacs.json").read_text(encoding="utf-8"))
+          if manifest.get("domain") != component.name:
+              raise SystemExit("The manifest domain must match the integration directory.")
+          name = hacs.get("name")
+          if not isinstance(name, str) or not name.strip() or name != manifest.get("name"):
+              raise SystemExit("The HACS and Home Assistant manifests must share a name.")
+          if not (component / "brand/icon.png").is_file():
+              raise SystemExit("The integration must have a brand icon.")
+
+          version = manifest.get("version")
+          if not isinstance(version, str) or re.fullmatch(r"\d+\.\d+\.\d+", version) is None:
+              raise SystemExit("The manifest version must use MAJOR.MINOR.PATCH.")
+          ref = os.environ["GITHUB_REF"]
+          if ref.startswith("refs/tags/") and ref.removeprefix("refs/tags/") != version:
+              raise SystemExit("The release tag must match the integration manifest version.")
+          PY
+      - name: Hassfest
+        uses: home-assistant/actions/hassfest@master
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+          comment: "false"

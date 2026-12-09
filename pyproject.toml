@@ -1,0 +1,25 @@
+[dependency-groups]
+dev = [
+    "mypy>=1.19",
+    "pytest-homeassistant==2026.11.0",
+    "ruff>=0.14.10",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["ASYNC", "B", "E", "F", "I", "UP"]
+
+[tool.mypy]
+python_version = "3.14"
+explicit_package_bases = true
+strict = true
+
+[tool.pytest.ini_options]
+addopts = "-p no:respx"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
