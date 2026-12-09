@@ -1,0 +1,29 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to your RESÜMAT",
+        "data": {
+          "host": "IP address",
+          "port": "TCP port"
+        }
+      },
+      "reconfigure": {
+        "title": "Change the RESÜMAT connection",
+        "data": {
+          "host": "IP address",
+          "port": "TCP port"
+        }
+      }
+    },
+    "error": {
+      "invalid_ip": "Enter a valid IPv4 or IPv6 address.",
+      "cannot_connect": "Could not read the RESÜMAT controller at this IP address and port.",
+      "unsupported_firmware": "The controller firmware does not match the supported register map (8126)."
+    },
+    "abort": {
+      "already_configured": "This RESÜMAT endpoint is already configured.",
+      "reconfigure_successful": "The RESÜMAT connection was updated."
+    }
+  }
+}
