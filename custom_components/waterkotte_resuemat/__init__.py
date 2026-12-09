@@ -10,9 +10,11 @@ from .protocol import ResuematClient
 PLATFORMS = (
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
+    Platform.DATE,
     Platform.NUMBER,
     Platform.SWITCH,
     Platform.TEXT,
+    Platform.TIME,
 )
 ResuematConfigEntry = ConfigEntry[ResuematCoordinator]
 

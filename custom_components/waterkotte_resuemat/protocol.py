@@ -1,9 +1,12 @@
 """TCP transport for the RESÜMAT serial protocol."""
 
 import asyncio
+import math
 import struct
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import time
+from time import monotonic
 
 DLE = b"\x10"
 START = DLE + b"\x02"
@@ -16,6 +19,7 @@ WRITE_REPLY = b"\x00\x11"
 READ_FIRMWARE = READ + struct.pack(">HH", 0, 2)
 
 FIRMWARE = 8126
+CLOCK_TIME_ADDRESS = 0x0064
 # The Java maintenance application polls 0x0000 through 0x0174 in one read.
 SNAPSHOT_LENGTH = 0x0175
 
@@ -26,6 +30,26 @@ class ProtocolError(Exception):
 
 class UnsupportedFirmware(ProtocolError):
     """The register layout for this firmware is unknown."""
+
+
+def decode_clock_time(value: bytes) -> time:
+    """Decode the controller's seconds, minutes, and hours."""
+    second, minute, hour = value
+    return time(hour, minute, second)
+
+
+def _clock_seconds(value: bytes) -> int:
+    clock = decode_clock_time(value)
+    return (clock.hour * 60 + clock.minute) * 60 + clock.second
+
+
+def _clock_time_matches(requested: bytes, actual: bytes, elapsed: float) -> bool:
+    """Allow the controller clock to tick while the write is verified."""
+    try:
+        advance = (_clock_seconds(actual) - _clock_seconds(requested)) % 86_400
+    except ValueError:
+        return False
+    return advance <= math.ceil(elapsed)
 
 
 def _crc(payload: bytes | bytearray) -> bytes:
@@ -148,8 +172,15 @@ class ResuematClient:
         async with self._connection() as (reader, writer):
             await self._validate_firmware(reader, writer)
             request = WRITE + address.to_bytes(2, "big") + value
+            started = monotonic()
             await self._exchange(reader, writer, request, WRITE_REPLY, 1)
             snapshot = await self._snapshot(reader, writer)
-            if snapshot[address : address + len(value)] != value:
+            actual = snapshot[address : address + len(value)]
+            confirmed = (
+                _clock_time_matches(value, actual, monotonic() - started)
+                if address == CLOCK_TIME_ADDRESS
+                else actual == value
+            )
+            if not confirmed:
                 raise ProtocolError("Controller did not confirm the requested value")
             return snapshot

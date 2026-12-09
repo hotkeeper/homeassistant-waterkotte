@@ -27,6 +27,7 @@ Home Assistant reads the controller during setup to check the connection and fir
 - Sensors report temperatures, pressures, and operating hours. Binary sensors report compressor, pump, and operating status, plus warnings and faults.
 - Numbers adjust heating and cooling curves, temperature targets, and hysteresis. Switches enable heating, cooling, and hot water and control the 24-hour heating boost.
 - Text entities set heating and hot-water schedules in `HH:MM` format. End times accept `24:00`.
+- **Controller date** and **Controller time** read and set the heat pump's own clock. Use the controls on the RESÜMAT device page or call `date.set_value` and `time.set_value` from an automation. The time field uses the controller's local time, including seconds.
 
 The integration polls every 30 seconds and reads back each setting after writing it. Controls cover everyday operation.
 
