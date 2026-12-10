@@ -5,7 +5,7 @@ import math
 import struct
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import time
+from datetime import date, datetime, time
 from time import monotonic
 
 DLE = b"\x10"
@@ -15,11 +15,16 @@ RESPONSE_MARKER = b"\xff"
 READ = b"\x01\x15"
 READ_REPLY = b"\x00\x17"
 WRITE = b"\x01\x13"
+WRITE_CLOCK = b"\x01\x14\x00\x00"
 WRITE_REPLY = b"\x00\x11"
 READ_FIRMWARE = READ + struct.pack(">HH", 0, 2)
 
 FIRMWARE = 8126
 CLOCK_TIME_ADDRESS = 0x0064
+CLOCK_DATE_ADDRESS = 0x0067
+CLOCK_DATE_FORMAT = struct.Struct("BBb")
+BASE_YEAR = 2000
+CLOCK_END = CLOCK_DATE_ADDRESS + CLOCK_DATE_FORMAT.size
 # The Java maintenance application polls 0x0000 through 0x0174 in one read.
 SNAPSHOT_LENGTH = 0x0175
 
@@ -38,18 +43,10 @@ def decode_clock_time(value: bytes) -> time:
     return time(hour, minute, second)
 
 
-def _clock_seconds(value: bytes) -> int:
-    clock = decode_clock_time(value)
-    return (clock.hour * 60 + clock.minute) * 60 + clock.second
-
-
-def _clock_time_matches(requested: bytes, actual: bytes, elapsed: float) -> bool:
-    """Allow the controller clock to tick while the write is verified."""
-    try:
-        advance = (_clock_seconds(actual) - _clock_seconds(requested)) % 86_400
-    except ValueError:
-        return False
-    return advance <= math.ceil(elapsed)
+def decode_clock_date(value: bytes) -> date:
+    """Decode the date with the signed year offset used by the legacy codec."""
+    day, month, year = CLOCK_DATE_FORMAT.unpack(value)
+    return date(BASE_YEAR + year, month, day)
 
 
 def _crc(payload: bytes | bytearray) -> bytes:
@@ -174,15 +171,45 @@ class ResuematClient:
         async with self._connection() as (reader, writer):
             await self._validate_firmware(reader, writer)
             request = WRITE + address.to_bytes(2, "big") + value
-            started = monotonic()
             await self._exchange(reader, writer, request, WRITE_REPLY, 1)
             snapshot = await self._snapshot(reader, writer)
-            actual = snapshot[address : address + len(value)]
-            confirmed = (
-                _clock_time_matches(value, actual, monotonic() - started)
-                if address == CLOCK_TIME_ADDRESS
-                else actual == value
-            )
-            if not confirmed:
+            if snapshot[address : address + len(value)] != value:
                 raise ProtocolError("Controller did not confirm the requested value")
+            return snapshot
+
+    async def write_clock(self, value: date | time) -> bytes:
+        """Set the clock with its dedicated command, preserving the other field."""
+        async with self._connection() as (reader, writer):
+            snapshot = await self._snapshot(reader, writer)
+            try:
+                if isinstance(value, time):
+                    day = decode_clock_date(snapshot[CLOCK_DATE_ADDRESS:CLOCK_END])
+                    clock = value
+                else:
+                    day = value
+                    clock = decode_clock_time(
+                        snapshot[CLOCK_TIME_ADDRESS:CLOCK_DATE_ADDRESS]
+                    )
+            except ValueError as err:
+                raise ProtocolError("Invalid companion clock field") from err
+
+            requested = datetime.combine(day, clock).replace(tzinfo=None, microsecond=0)
+            payload = bytes((clock.second, clock.minute, clock.hour))
+            payload += CLOCK_DATE_FORMAT.pack(day.day, day.month, day.year - BASE_YEAR)
+            started = monotonic()
+            await self._exchange(reader, writer, WRITE_CLOCK + payload, WRITE_REPLY, 1)
+            snapshot = await self._snapshot(reader, writer)
+            try:
+                actual = datetime.combine(
+                    decode_clock_date(snapshot[CLOCK_DATE_ADDRESS:CLOCK_END]),
+                    decode_clock_time(snapshot[CLOCK_TIME_ADDRESS:CLOCK_DATE_ADDRESS]),
+                )
+            except ValueError as err:
+                raise ProtocolError(
+                    "Controller did not confirm the requested clock"
+                ) from err
+            # Include a tick at either end of the exchange, including midnight.
+            elapsed = math.ceil(monotonic() - started)
+            if not 0 <= (actual - requested).total_seconds() <= elapsed:
+                raise ProtocolError("Controller did not confirm the requested clock")
             return snapshot

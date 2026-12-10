@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from datetime import timedelta
+from collections.abc import Awaitable
+from datetime import date, time, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -39,8 +40,15 @@ class ResuematCoordinator(DataUpdateCoordinator[bytes]):
 
     async def async_write_setting(self, address: int, value: bytes) -> None:
         """Update the entities only after the controller confirms a write."""
+        await self._async_apply_write(self.client.write_setting(address, value))
+
+    async def async_write_clock(self, value: date | time) -> None:
+        """Apply a confirmed update to the controller clock."""
+        await self._async_apply_write(self.client.write_clock(value))
+
+    async def _async_apply_write(self, write: Awaitable[bytes]) -> None:
         try:
-            snapshot = await self.client.write_setting(address, value)
+            snapshot = await write
         except (OSError, asyncio.IncompleteReadError, ProtocolError) as err:
             await self.async_request_refresh()
             raise HomeAssistantError(

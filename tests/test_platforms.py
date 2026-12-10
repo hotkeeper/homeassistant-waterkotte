@@ -126,7 +126,7 @@ async def test_clock_actions(
     invalid = {ATTR_ENTITY_ID: calendar, "date": date(2128, 1, 1)}
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call("date", "set_value", invalid, blocking=True)
-    assert not controller.writes
+    assert not controller.clock_writes
 
     await hass.services.async_call(
         "date",
@@ -135,16 +135,19 @@ async def test_clock_actions(
         blocking=True,
     )
     assert state(hass, calendar) == "2028-02-29"
-    assert controller.writes[-1] == (0x0067, bytes((29, 2, 28)))
-    controller.clock_readback = bytes((0, 0, 0))
+    assert controller.clock_writes[-1] == bytes((44, 15, 21, 29, 2, 28))
+    await entry.runtime_data.async_refresh()
+    assert state(hass, calendar) == "2028-02-29"
+    controller.clock_readback = bytes((0, 0, 0, 1, 3, 28))
     await hass.services.async_call(
         "time",
         "set_value",
         {ATTR_ENTITY_ID: clock, "time": time(23, 59, 59)},
         blocking=True,
     )
-    assert controller.writes[-1] == (0x0064, bytes((59, 59, 23)))
+    assert controller.clock_writes[-1] == bytes((59, 59, 23, 29, 2, 28))
     assert state(hass, clock) == "00:00:00"
+    assert state(hass, calendar) == "2028-03-01"
 
     controller.reject_writes = True
     with pytest.raises(HomeAssistantError, match="did not confirm"):

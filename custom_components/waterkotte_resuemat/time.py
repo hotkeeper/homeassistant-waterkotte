@@ -43,6 +43,4 @@ class ResuematTime(ResuematEntity, TimeEntity):
 
     async def async_set_value(self, value: time) -> None:
         """Write the local time and verify the running clock."""
-        await self.coordinator.async_write_setting(
-            self.address, bytes((value.second, value.minute, value.hour))
-        )
+        await self.coordinator.async_write_clock(value)

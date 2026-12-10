@@ -1,6 +1,5 @@
 """Read and set the RESÜMAT controller's calendar date."""
 
-import struct
 from datetime import date
 
 from homeassistant.components.date import DateEntity
@@ -11,11 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ResuematConfigEntry
 from .entity import ResuematEntity
-
-CLOCK_DATE_ADDRESS = 0x0067
-# The legacy Java codec reads the year offset as a signed byte.
-CLOCK_DATE_FORMAT = struct.Struct("BBb")
-BASE_YEAR = 2000
+from .protocol import BASE_YEAR, CLOCK_DATE_ADDRESS, decode_clock_date
 
 
 async def async_setup_entry(
@@ -40,22 +35,15 @@ class ResuematDate(ResuematEntity, DateEntity):
     @property
     def native_value(self) -> date | None:
         """Return the last date read from the controller."""
-        day, month, year = CLOCK_DATE_FORMAT.unpack_from(
-            self.coordinator.data, self.address
-        )
         try:
-            return date(BASE_YEAR + year, month, day)
+            return decode_clock_date(
+                self.coordinator.data[self.address : self.address + 3]
+            )
         except ValueError:
             return None
 
     async def async_set_value(self, value: date) -> None:
         """Write the controller date and read it back."""
-        try:
-            encoded = CLOCK_DATE_FORMAT.pack(
-                value.day, value.month, value.year - BASE_YEAR
-            )
-        except struct.error as err:
-            raise ServiceValidationError(
-                "The controller date must be in 1872–2127"
-            ) from err
-        await self.coordinator.async_write_setting(self.address, encoded)
+        if not -128 <= value.year - BASE_YEAR <= 127:
+            raise ServiceValidationError("The controller date must be in 1872–2127")
+        await self.coordinator.async_write_clock(value)

@@ -43,6 +43,7 @@ class Controller:
         self.data[0x0138:0x013B] = bytes((0, 0, 24))
         self.connections: list[tuple[str, int]] = []
         self.writes: list[tuple[int, bytes]] = []
+        self.clock_writes: list[bytes] = []
         self.connection_error = False
         self.read_fault: str | None = None
         self.reject_writes = False
@@ -73,13 +74,20 @@ class Controller:
             assert address == 0 and length in (2, len(self.data))
             response = b"\x00\x17" + self.data[address : address + length]
             fault = self.read_fault
-        else:
-            assert command == 0x0113
+        elif command == 0x0113:
             value = payload[4:]
+            assert address not in (0x0064, 0x0067)
             self.writes.append((address, value))
             if not self.reject_writes:
-                readback = self.clock_readback if address == 0x0064 else None
-                self.data[address : address + len(value)] = readback or value
+                self.data[address : address + len(value)] = value
+            response = b"\x00\x11\x00"
+            fault = None
+        else:
+            assert command == 0x0114 and address == 0 and len(payload) == 10
+            value = payload[4:]
+            self.clock_writes.append(value)
+            if not self.reject_writes:
+                self.data[0x0064:0x006A] = self.clock_readback or value
             response = b"\x00\x11\x00"
             fault = None
         if fault == "wrong_command":
